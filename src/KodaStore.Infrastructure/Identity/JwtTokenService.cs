@@ -11,19 +11,19 @@ namespace KodaStore.Infrastructure.Identity;
 
 public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenService
 {
-  private readonly JwtOptions _options = options.Value;
-  public IssuedAccessToken IssueAccessToken(AuthUserResponse user)
-  {
-    var now = DateTimeOffset.UtcNow;
+    private readonly JwtOptions _options = options.Value;
+    public IssuedAccessToken IssueAccessToken(AuthUserResponse user)
+    {
+        var now = DateTimeOffset.UtcNow;
 
-    var expiredAtUtc = now.AddMinutes(_options.AccessTokenMinutes);
-    var keyBytes = Convert.FromBase64String(_options.SigningKeyBase64);
-    var securityKey = new SymmetricSecurityKey(keyBytes);
-    var signingCredentials = new SigningCredentials(
-        securityKey, SecurityAlgorithms.HmacSha256
-    );
+        var expiredAtUtc = now.AddMinutes(_options.AccessTokenMinutes);
+        var keyBytes = Convert.FromBase64String(_options.SigningKeyBase64);
+        var securityKey = new SymmetricSecurityKey(keyBytes);
+        var signingCredentials = new SigningCredentials(
+            securityKey, SecurityAlgorithms.HmacSha256
+        );
 
-    var claims = new List<Claim>
+        var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString("D")),
             new(JwtRegisteredClaimNames.Email, user.Email),
@@ -31,18 +31,25 @@ public sealed class JwtTokenService(IOptions<JwtOptions> options) : IJwtTokenSer
             new(JwtRegisteredClaimNames.Iat, now.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64)
         };
 
-    var jwt = new JwtSecurityToken(
-        issuer: _options.Issuer,
-        audience: _options.Audience,
-        claims: claims,
-        notBefore: now.UtcDateTime,
-        expires: expiredAtUtc.UtcDateTime,
-        signingCredentials: signingCredentials
-    );
+        foreach (var role in user.Roles.Distinct(StringComparer.Ordinal))
+        {
+            claims.Add(new Claim(
+                "role",
+                role));
+        }
 
-    var accessToken = new JwtSecurityTokenHandler()
-        .WriteToken(jwt);
+        var jwt = new JwtSecurityToken(
+            issuer: _options.Issuer,
+            audience: _options.Audience,
+            claims: claims,
+            notBefore: now.UtcDateTime,
+            expires: expiredAtUtc.UtcDateTime,
+            signingCredentials: signingCredentials
+        );
 
-    return new IssuedAccessToken(accessToken, expiredAtUtc);
-  }
+        var accessToken = new JwtSecurityTokenHandler()
+            .WriteToken(jwt);
+
+        return new IssuedAccessToken(accessToken, expiredAtUtc);
+    }
 }

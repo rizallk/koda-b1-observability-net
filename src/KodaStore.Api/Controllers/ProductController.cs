@@ -1,17 +1,20 @@
 using KodaStore.Application.DTOs;
+using KodaStore.Application.Security;
 using KodaStore.Application.Services;
 using KodaStore.Domain.Entities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace KodaStore.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/products")]
-
+[Authorize(Roles = AppRoles.Admin)]
 public sealed class ProductController(IProductService service) : ControllerBase
 {
   private readonly IProductService _service = service;
 
+  [AllowAnonymous]
   [HttpGet]
   [ProducesResponseType(typeof(IReadOnlyList<ProductResponse>), StatusCodes.Status200OK)]
   [ProducesResponseType(typeof(IReadOnlyList<ProductResponse>), StatusCodes.Status404NotFound)]
@@ -21,6 +24,7 @@ public sealed class ProductController(IProductService service) : ControllerBase
     return Ok(products);
   }
 
+  [AllowAnonymous]
   [HttpGet("{productCode}")]
   [ProducesResponseType(typeof(ProductResponse), StatusCodes.Status200OK)]
   [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

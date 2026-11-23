@@ -1,10 +1,13 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Threading.RateLimiting;
 using KodaStore.Api.Middlewares;
+using KodaStore.Application.Security;
 using KodaStore.Application.Services;
 using KodaStore.Infrastructure;
 using KodaStore.Infrastructure.Identity;
+using KodaStore.Infrastructure.Seeding;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 
@@ -106,8 +109,10 @@ builder.Services.AddRateLimiter(option =>
             partitionKey: $"login:{ip}",
             factory: _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 5,
-                Window = TimeSpan.FromMinutes(3),
+                PermitLimit = 10,
+                Window = TimeSpan.FromMilliseconds(5),
+                // PermitLimit = 5,
+                // Window = TimeSpan.FromMinutes(3),
                 QueueLimit = 0,
                 AutoReplenishment = true
             }
@@ -122,8 +127,10 @@ builder.Services.AddRateLimiter(option =>
             partitionKey: $"register:{ip}",
             factory: _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 5,
-                Window = TimeSpan.FromMinutes(10),
+                PermitLimit = 10,
+                Window = TimeSpan.FromMilliseconds(5),
+                // PermitLimit = 5,
+                // Window = TimeSpan.FromMinutes(3),
                 QueueLimit = 0,
                 AutoReplenishment = true
             }
@@ -171,7 +178,18 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             RoleClaimType = "role"
         };
     });
-builder.Services.AddAuthorization();
+
+builder.Services.AddAuthorizationBuilder()
+  .AddPolicy(AppPolicies.CanManageCategory, policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireRole(AppRoles.Admin);
+    })
+  .AddPolicy(AppPolicies.CanManageProduct, policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireRole(AppRoles.Admin);
+    });
 
 var app = builder.Build();
 
@@ -180,6 +198,22 @@ app.UseExceptionHandler();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
+    using var scope = app.Services.CreateScope();
+
+    var roleManager = scope.ServiceProvider
+        .GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+
+    var userManager = scope.ServiceProvider
+        .GetRequiredService<UserManager<AppUser>>();
+
+    var bootstrapAdminEmail = app.Configuration[
+        "Seed:BootstrapAdminEmail"];
+
+    await RoleSeedData.SeedAsync(
+        roleManager,
+        userManager,
+        bootstrapAdminEmail);
+
     app.MapOpenApi();
     app.UseSwaggerUI(options =>
      {

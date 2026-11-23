@@ -10,6 +10,12 @@ Content-Type: application/json
   "displayName": "Budi Sasonto"
 }
 
+# {
+#   "email": "admin@kodawallet.com",
+#   "password": "Admin@123",
+#   "displayName": "John Doe"
+# }
+
 ### Login
 POST {{baseUrl}}/api/v1/auth/login
 Content-Type: application/json

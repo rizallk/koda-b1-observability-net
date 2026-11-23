@@ -31,6 +31,7 @@ public static class DepedencyInjection
              await ProductSeedData.SeedAsync(context, ct);
              await CategorySeedData.SeedAsync(context, ct);
              await OrderSeedData.SeedAsync(context, ct);
+
            });
     });
 

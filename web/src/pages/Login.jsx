@@ -1,13 +1,16 @@
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { loginValidation } from '../utils/loginValidation';
-import { Link } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import Card from '../components/Card';
 import Button from '../components/Button';
-import { useState } from 'react';
-import { API_BASE_URL } from '../config';
+import { useAuth } from '../hooks/useAuth';
 
 export default function Login() {
+  const { login, isAuthenticated } = useAuth();
+
+  const navigate = useNavigate();
+
   const {
     register,
     handleSubmit,
@@ -20,63 +23,22 @@ export default function Login() {
     resolver: yupResolver(loginValidation),
   });
 
-  const [resSuccessMsg, setResSuccessMsg] = useState('');
-  const [resErrorMsg, setResErrorMsg] = useState('');
-
   const onSubmit = async ({ email, password }) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/v1/auth/login`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email, password }),
-      });
-      const result = await res.json();
+      await login({ email, password });
 
-      console.log(result);
-
-      if (result?.user) {
-        setResSuccessMsg(
-          result?.message ||
-            result?.detail ||
-            JSON.stringfy(result) ||
-            'Login berhasil!',
-        );
-      } else {
-        setResErrorMsg(
-          result?.message ||
-            result?.detail ||
-            JSON.stringfy(result) ||
-            'Login gagal!',
-        );
-      }
+      navigate('/admin/dashboard', { replace: true });
     } catch (error) {
       console.log(error);
-      setResErrorMsg(
-        error?.message ||
-          error?.detail ||
-          JSON.stringify(error) ||
-          'Gagal. Ada kesalahan!',
-      );
     }
   };
+
+  if (isAuthenticated) return <Navigate to="/admin/dashboard" replace />;
 
   return (
     <div className="flex justify-center">
       <Card className="w-75 position-relative">
         <h1 className="text-3xl font-bold text-center mb-4">Login</h1>
-        {resSuccessMsg && (
-          <div className="border p-3 w-full my-4 bg-green-500 text-white rounded-2xl">
-            {resSuccessMsg}
-          </div>
-        )}
-        {resErrorMsg && (
-          <div className="border p-3 w-full my-4 bg-red-500 text-white rounded-2xl">
-            {resErrorMsg}
-          </div>
-        )}
         <form onSubmit={handleSubmit(onSubmit)}>
           <div className="flex flex-col mb-5">
             <label htmlFor="email" className="mb-3">

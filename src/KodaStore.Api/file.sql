@@ -75,3 +75,8 @@ ADD CONSTRAINT FK_Product_Categori
 FOREIGN KEY (CategoryId) 
 REFERENCES dbo.Categori (Id);
 GO
+
+select * from [dbo].[AspNetUsers];
+select * from [dbo].[AspNetUserRoles];
+select * from [dbo].[AspNetRoles];
+GO
