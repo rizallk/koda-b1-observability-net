@@ -176,3 +176,4 @@ D:\Koda\minitasks\minitask-asp-net\koda-store\src\KodaStore.Api\bin\Debug\net10.
 D:\Koda\minitasks\minitask-asp-net\koda-store\src\KodaStore.Api\bin\Debug\net10.0\runtimes\win-arm64\native\msalruntime_arm64.dll
 D:\Koda\minitasks\minitask-asp-net\koda-store\src\KodaStore.Api\bin\Debug\net10.0\runtimes\win-x64\native\msalruntime.dll
 D:\Koda\minitasks\minitask-asp-net\koda-store\src\KodaStore.Api\bin\Debug\net10.0\runtimes\win-x86\native\msalruntime_x86.dll
+D:\Koda\minitasks\minitask-asp-net\koda-store\src\KodaStore.Api\bin\Debug\net10.0\Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore.dll

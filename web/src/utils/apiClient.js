@@ -20,7 +20,7 @@ export class ApiError extends Error {
   }
 }
 
-function resolveErrorMessage(status, data) {
+function resolveErrorMessage(status, correlationId, data) {
   const firstValidationErr = data?.errors
     ? Object.values(data.errors).flat()[0]
     : null;
@@ -29,11 +29,19 @@ function resolveErrorMessage(status, data) {
   const backendMessage = data?.detail ?? data?.message ?? data?.title;
   if (backendMessage) return backendMessage;
 
-  if (status >= 500) return 'Server sedang mengalami gangguan.';
-  return (
-    HTTP_ERROR_MESSAGES[status] ??
-    'Terjadi kesalahan saat memproses permintaan.'
-  );
+  if (status >= 500 && correlationId) {
+    return `${backendMessage} Referensi: ${correlationId}`;
+  } else if (HTTP_ERROR_MESSAGES[status]) {
+    return 'Terjadi kesalahan saat memproses permintaan.';
+  } else {
+    return backendMessage;
+  }
+
+  // if (status >= 500) return 'Server sedang mengalami gangguan.';
+  // return (
+  //   HTTP_ERROR_MESSAGES[status] ??
+  //   'Terjadi kesalahan saat memproses permintaan.'
+  // );
 }
 
 function resolveErrorTitle(status) {
@@ -97,7 +105,13 @@ async function request(
   const data = isJson ? await response.json().catch(() => null) : null;
 
   if (!response.ok) {
-    const errorMessage = resolveErrorMessage(response.status, data);
+    const correlationId = response.headers.get('X-Correlation-ID');
+
+    const errorMessage = resolveErrorMessage(
+      response.status,
+      correlationId,
+      data,
+    );
 
     if (!silentError) {
       toast.error(errorMessage, { title: resolveErrorTitle(response.status) });

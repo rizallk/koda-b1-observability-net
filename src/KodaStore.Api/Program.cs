@@ -6,8 +6,10 @@ using KodaStore.Application.Security;
 using KodaStore.Application.Services;
 using KodaStore.Infrastructure;
 using KodaStore.Infrastructure.Identity;
+using KodaStore.Infrastructure.Persistence;
 using KodaStore.Infrastructure.Seeding;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
@@ -24,9 +26,11 @@ builder.Services.AddProblemDetails(
     {
         option.CustomizeProblemDetails = context =>
         {
-            context.ProblemDetails.Instance ??= context.HttpContext.Request.Path.Value;
+            // context.ProblemDetails.Instance ??= context.HttpContext.Request.Path.Value;
 
-            context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+            // context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+
+            context.ProblemDetails.Extensions["correlationId"] = context.HttpContext.TraceIdentifier;
         };
     }
 );
@@ -34,6 +38,12 @@ builder.Services.AddProblemDetails(
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddInfrastructure(builder.Configuration);
+
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<AppDbContext>(
+        name: "sql-server",
+        tags: ["ready"]
+    );
 
 var jwtOption = builder.Configuration
     .GetSection(JwtOptions
@@ -84,6 +94,7 @@ builder.Services.AddCors(option =>
         policy.WithOrigins(allowedOrigins)
         .AllowAnyHeader()
         .AllowAnyMethod()
+        .WithExposedHeaders(CorrelationIdMiddleware.HeaderName)
         .AllowCredentials();
     });
 });
@@ -223,6 +234,9 @@ if (app.Environment.IsDevelopment())
      });
 }
 
+
+app.UseMiddleware<CorrelationIdMiddleware>();
+
 app.UseMiddleware<RequestTimingMiddleware>();
 
 app.UseHttpsRedirection();
@@ -232,6 +246,19 @@ app.UseCors("ReactClient");
 app.UseAuthorization();
 
 app.UseRateLimiter();
+
+app.MapHealthChecks(
+    "/health/live",
+    new HealthCheckOptions
+    {
+        Predicate = _ => false
+    }
+).AllowAnonymous();
+
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready")
+}).AllowAnonymous();
 
 app.MapControllers();
 

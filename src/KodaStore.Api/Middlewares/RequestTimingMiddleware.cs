@@ -20,6 +20,18 @@ public sealed class RequestTimingMiddleware
     {
       await _next(context);
     }
+    catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+    {
+      _logger.LogDebug("HTTP request Cancelled after {ElapsedMs} ms", stopwatch.ElapsedMilliseconds);
+
+      throw;
+    }
+    catch
+    {
+      _logger.LogError("HTTP Request terminated unexpactedly after {ElapsedMs} ms", stopwatch.ElapsedMilliseconds);
+
+      throw;
+    }
     finally
     {
       stopwatch.Stop();
@@ -29,5 +41,16 @@ public sealed class RequestTimingMiddleware
       context.Response.StatusCode, stopwatch.ElapsedMilliseconds
       );
     }
+
+    var statusCode = context.Response.StatusCode;
+
+    var level = statusCode switch
+    {
+      >= 500 => LogLevel.Error,
+      429 => LogLevel.Warning,
+      _ => LogLevel.Information
+    };
+
+    _logger.LogInformation("Http {Method} {Path} -> {StatusCode} dalam {ElapsedMs} ms", context.Request.Method, context.Request.Path, context.Response.StatusCode, stopwatch.ElapsedMilliseconds);
   }
 }
