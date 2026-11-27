@@ -1,3 +1,4 @@
+using KodaStore.Application.Common;
 using KodaStore.Application.DTOs;
 using KodaStore.Application.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,12 @@ namespace KodaStore.Api.Controllers;
 public sealed class OrderController : ControllerBase
 {
   private readonly IOrderService _service;
-  public OrderController(IOrderService service) => _service = service;
+  private readonly ILogger<OrderController> _logger;
+  public OrderController(IOrderService service, ILogger<OrderController> logger)
+  {
+    _service = service;
+    _logger = logger;
+  }
 
   // GET
   [HttpGet]
@@ -18,6 +24,8 @@ public sealed class OrderController : ControllerBase
   {
     try
     {
+      _logger.LogDebug("Test OrderController {Page} - {PageSize}", page, pageSize);
+
       return Ok(await _service.GetPageAsync(page, pageSize, ct));
     }
     catch (ArgumentException e)
@@ -67,19 +75,18 @@ public sealed class OrderController : ControllerBase
   [HttpPatch("{id:long}/confirm")]
   public async Task<ActionResult<OrderDetailResponse>> Confrim([FromRoute] long id, CancellationToken ct)
   {
-    try
+    var result = await _service.ConfirmAsync(id, ct);
+    return result switch
     {
-      var result = await _service.ConfirmAsync(id, ct);
-      return result is null ? NotFound() : Ok(result);
-    }
-    catch (InvalidOperationException e)
-    {
-      return Conflict(new ProblemDetails
+      { IsSuccess: true } => Ok(result.Value),
+      { Error.Type: ResultErrorType.NotFound } => NotFound(),
+      { Error.Type: ResultErrorType.Conflict } => Conflict(new ProblemDetails
       {
         Title = "Invalid Order State",
-        Detail = e.Message,
-        Status = 400
-      });
-    }
+        Detail = result.Error.Message,
+        Status = StatusCodes.Status409Conflict
+      }),
+      _ => throw new InvalidOperationException("Jenis Result error belum terdaftar")
+    };
   }
 }

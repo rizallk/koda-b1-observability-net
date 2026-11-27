@@ -1,6 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Threading.RateLimiting;
 using KodaStore.Api.Middlewares;
+using KodaStore.Application;
 using KodaStore.Application.Security;
 using KodaStore.Application.Services;
 using KodaStore.Infrastructure;
@@ -70,11 +71,7 @@ if (signingKeyBytes.Length < 32)
 
 
 // Business / Application Service
-builder.Services.AddScoped<IProductService, ProductService>();
-builder.Services.AddScoped<IOrderService, OrderService>();
-// builder.Services.AddScoped<IProductImageStorage, LocalProductImageStorage>();
-builder.Services.AddScoped<IProductQueryService, ProductQueryService>();
-builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddApplication();
 
 var allowedOrigins = builder.Configuration
     .GetSection("Cors:AllowedOrigins")

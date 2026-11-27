@@ -1,14 +1,41 @@
+using KodaStore.Application.Common;
 using KodaStore.Application.DTOs;
 using KodaStore.Application.Repositories;
+using KodaStore.Domain.Exceptions;
+using Microsoft.Extensions.Logging;
 
 namespace KodaStore.Application.Services;
 
 public sealed class OrderService : IOrderService
 {
   private readonly IOrderRepository _repository;
-  public OrderService(IOrderRepository repository) => _repository = repository;
+  private readonly ILogger<OrderService> _logger;
+  public OrderService(IOrderRepository repository, ILogger<OrderService> logger)
+  {
+    _repository = repository;
+    _logger = logger;
+  }
 
-  public Task<OrderDetailResponse?> ConfirmAsync(long id, CancellationToken ct) => _repository.ConfirmAsync(id, ct);
+  public async Task<Result<OrderDetailResponse>> ConfirmAsync(long id, CancellationToken ct)
+  {
+    try
+    {
+      var order = await _repository.ConfirmAsync(id, ct);
+      if (order is null)
+      {
+        _logger.LogInformation("Test Order {OrderId} not found", id);
+
+        return Result<OrderDetailResponse>.Failure(
+            ResultErrorType.NotFound,
+        "Order tidak ditemukan");
+      }
+      return Result<OrderDetailResponse>.Success(order);
+    }
+    catch (OrderStateException e)
+    {
+      return Result<OrderDetailResponse>.Failure(ResultErrorType.Conflict, e.Message);
+    }
+  }
 
   public Task<OrderDetailResponse> CreateAsync(CreateOrderRequest request, CancellationToken ct)
   {

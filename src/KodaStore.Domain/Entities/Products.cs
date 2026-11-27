@@ -70,8 +70,8 @@ public sealed class Product
   public void AssignCategory(Category category)
   {
     ArgumentNullException.ThrowIfNull(category);
-    if (category.CategoryId <= 0)
-      throw new InvalidOperationException("Simpan Category terlebih dahulu agar dapat CategoryId");
+    // if (category.CategoryId <= 0)
+    //   throw new InvalidOperationException("Simpan Category terlebih dahulu agar dapat CategoryId");
 
     CategoryId = category.CategoryId;
     CategoryEntity = category;
